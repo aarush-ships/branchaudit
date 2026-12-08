@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.svg" width="112" height="112" alt="BranchAudit logo"></p>
+
 <h1 align="center">BranchAudit <code>branchaudit</code></h1>
 
 <p align="center"><strong>Review AI-written code before you push. Pairs your plan with your diff, flags risky changes and runs your checks, all on your own machine.</strong></p>

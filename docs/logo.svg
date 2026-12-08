@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="BranchAudit Logo">
+  <rect width="512" height="512" rx="96" fill="#FAF9F5"/>
+  <line x1="164" y1="128" x2="164" y2="384" stroke="#1F1E1D" stroke-width="28" stroke-linecap="round"/>
+  <path d="M164 340 C164 260 220 236 286 236 H312" fill="none" stroke="#A8482A" stroke-width="28" stroke-linecap="round"/>
+  <circle cx="164" cy="128" r="28" fill="#1F1E1D"/>
+  <circle cx="164" cy="384" r="28" fill="#1F1E1D"/>
+  <circle cx="336" cy="236" r="68" fill="#A8482A"/>
+  <path d="M306 238 L328 260 L370 212" fill="none" stroke="#FAF9F5" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
