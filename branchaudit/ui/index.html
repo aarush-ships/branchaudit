@@ -1,0 +1,2031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="branchaudit-token" content="">
+<title>branchaudit — Semantic Diff &amp; Verification Workbench</title>
+<style>
+:root {
+  --bg-canvas: #FAF9F5;
+  --bg-paper: #FDFCFA;
+  --bg-well: #F2F0E8;
+  --bg-well-hover: #EAE6DA;
+  --border-hairline: #E4E0D5;
+  --border-strong: #8C867A;
+  --ink-primary: #1F1E1D;
+  --ink-muted: #5E5A52;
+  --ink-inverse: #FAF9F5;
+  --accent-strong: #A8482A;
+  --accent-hover: #8C3A20;
+  --accent-soft: #F7ECE8;
+  --accent-border: #DFB5A7;
+  --pass-ink: #1F6B52;
+  --pass-bg: #EBF5F1;
+  --pass-border: #9CC7B7;
+  --fail-ink: #B42318;
+  --fail-bg: #FCECEB;
+  --fail-border: #E5A9A4;
+  --warn-ink: #9A4407;
+  --warn-bg: #FEF5E6;
+  --warn-border: #E4C086;
+  --focus-ring: #A8482A;
+  --scrim: rgba(31, 30, 29, 0.45);
+  --transparent: transparent;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, Menlo, monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-padding-top: 72px;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  overflow-x: clip;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  margin: 0;
+  font-style: normal;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+p {
+  margin: 0;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  transition: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  padding: 8px 12px;
+  background-color: var(--accent-strong);
+  color: var(--ink-inverse);
+  border-radius: var(--radius-sm);
+  z-index: 100;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: 12px;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background-color: var(--bg-paper);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.topbar-inner {
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.brand-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+}
+
+.wordmark-icon {
+  color: var(--accent-strong);
+  flex-shrink: 0;
+}
+
+.branch-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-primary);
+  padding-left: 12px;
+  border-left: 1px solid var(--border-hairline);
+}
+
+.branch-base {
+  color: var(--ink-muted);
+}
+
+.mode-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-well);
+  color: var(--ink-primary);
+  white-space: nowrap;
+}
+
+.mode-badge[data-mode="live"] {
+  background-color: var(--pass-bg);
+  border-color: var(--pass-border);
+  color: var(--pass-ink);
+}
+
+.mode-badge[data-mode="expired"] {
+  background-color: var(--fail-bg);
+  border-color: var(--fail-border);
+  color: var(--fail-ink);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 12px;
+  min-height: 32px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-paper);
+  color: var(--ink-primary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.btn[hidden] {
+  display: none;
+}
+
+.btn:hover:not(:disabled) {
+  background-color: var(--bg-well-hover);
+}
+
+.btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background-color: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: var(--ink-inverse);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.btn-sm {
+  padding: 4px 9px;
+  min-height: 28px;
+  font-size: 12px;
+}
+
+.notice-bar {
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: 10px 20px;
+  background-color: var(--warn-bg);
+  border-bottom: 1px solid var(--warn-border);
+  color: var(--warn-ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.notice-bar[hidden] {
+  display: none;
+}
+
+.notice-bar[data-tone="error"] {
+  background-color: var(--fail-bg);
+  border-bottom-color: var(--fail-border);
+  color: var(--fail-ink);
+}
+
+.notice-bar[data-tone="pass"] {
+  background-color: var(--pass-bg);
+  border-bottom-color: var(--pass-border);
+  color: var(--pass-ink);
+}
+
+.notice-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.workbench-shell {
+  max-width: 1680px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) 360px;
+  min-height: calc(100vh - 58px);
+}
+
+.pane {
+  min-width: 0;
+  padding: 20px;
+}
+
+.pane-left {
+  background-color: var(--bg-canvas);
+  border-right: 1px solid var(--border-hairline);
+}
+
+.pane-center {
+  background-color: var(--bg-paper);
+  border-right: 1px solid var(--border-hairline);
+  padding: 20px 24px 48px;
+}
+
+.pane-right {
+  background-color: var(--bg-canvas);
+}
+
+.pane-section + .pane-section {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.section-meta {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+
+.intent-list,
+.concern-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.intent-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.intent-item:last-child {
+  border-bottom: 0;
+}
+
+.intent-checkbox {
+  margin-top: 3px;
+  accent-color: var(--accent-strong);
+  cursor: pointer;
+}
+
+.intent-label {
+  font-size: 13px;
+  color: var(--ink-primary);
+  cursor: pointer;
+}
+
+.intent-meta {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.concern-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-bottom: 4px;
+  border: 0;
+  border-left: 3px solid var(--transparent);
+  background-color: var(--transparent);
+  color: var(--ink-primary);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.concern-btn:hover {
+  background-color: var(--bg-well-hover);
+}
+
+.concern-btn[aria-pressed="true"] {
+  background-color: var(--accent-soft);
+  border-left-color: var(--accent-strong);
+  font-weight: 600;
+}
+
+.concern-counts {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+
+.center-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+  border-bottom: 2px solid var(--ink-primary);
+}
+
+.center-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.center-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.toolbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.search-input {
+  min-height: 30px;
+  width: 200px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-paper);
+  font-size: 12.5px;
+}
+
+.filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--ink-primary);
+  cursor: pointer;
+}
+
+.filter-toggle input {
+  accent-color: var(--accent-strong);
+}
+
+.trunc-pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 7px;
+  background-color: var(--warn-bg);
+  color: var(--warn-ink);
+  border: 1px solid var(--warn-border);
+  border-radius: var(--radius-sm);
+}
+
+.trunc-pill[hidden] {
+  display: none;
+}
+
+.hunk-block {
+  padding-bottom: 22px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.hunk-block:last-child {
+  border-bottom: 0;
+  margin-bottom: 0;
+}
+
+.hunk-block[data-selected="true"] .hunk-head {
+  border-left: 3px solid var(--accent-strong);
+  padding-left: 10px;
+}
+
+.hunk-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.hunk-file {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.hunk-submeta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+
+.symbol-tag {
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+.hunk-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.blast-callout {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  background-color: var(--warn-bg);
+  border-left: 3px solid var(--warn-ink);
+  color: var(--ink-primary);
+  font-size: 12.5px;
+}
+
+.blast-callout[data-severity="high"] {
+  background-color: var(--fail-bg);
+  border-left-color: var(--fail-ink);
+}
+
+.blast-label {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--fail-ink);
+  white-space: nowrap;
+}
+
+.blast-callout[data-severity="medium"] .blast-label {
+  color: var(--warn-ink);
+}
+
+.diff-frame {
+  border-top: 1px solid var(--border-hairline);
+  border-bottom: 1px solid var(--border-hairline);
+  background-color: var(--bg-paper);
+  overflow-x: auto;
+}
+
+.diff-viewport {
+  max-height: clamp(300px, 52vh, 640px);
+  overflow-y: auto;
+}
+
+.diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+
+.diff-table td {
+  padding: 2px 8px;
+  vertical-align: top;
+}
+
+.diff-ln {
+  width: 42px;
+  text-align: right;
+  color: var(--ink-muted);
+  background-color: var(--bg-canvas);
+  border-right: 1px solid var(--border-hairline);
+  user-select: none;
+  white-space: nowrap;
+}
+
+.diff-ln-mobile {
+  display: none;
+}
+
+.diff-sign {
+  width: 20px;
+  text-align: center;
+  font-weight: 700;
+  user-select: none;
+}
+
+.diff-code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.diff-row-del {
+  background-color: var(--fail-bg);
+}
+
+.diff-row-del .diff-sign,
+.diff-row-del .diff-code {
+  color: var(--fail-ink);
+}
+
+.diff-row-add {
+  background-color: var(--pass-bg);
+}
+
+.diff-row-add .diff-sign,
+.diff-row-add .diff-code {
+  color: var(--pass-ink);
+}
+
+.signoff-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 2px solid var(--ink-primary);
+}
+
+.signoff-status {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--warn-ink);
+}
+
+.signoff-status[data-state="ready"] {
+  color: var(--pass-ink);
+}
+
+.signoff-status[data-state="blocked"] {
+  color: var(--fail-ink);
+}
+
+.signoff-status[data-state="locked"] {
+  color: var(--accent-strong);
+}
+
+.gate-item {
+  border-bottom: 1px solid var(--border-hairline);
+  padding: 6px 0;
+}
+
+.gate-item:last-child {
+  border-bottom: 0;
+}
+
+.gate-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 0;
+  cursor: pointer;
+  list-style: none;
+  font-size: 13px;
+}
+
+.gate-summary::-webkit-details-marker {
+  display: none;
+}
+
+.gate-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.gate-name::before {
+  content: "▸";
+  display: inline-block;
+  font-size: 11px;
+  color: var(--ink-muted);
+  transition: transform 120ms ease;
+}
+
+details[open] > .gate-summary .gate-name::before {
+  transform: rotate(90deg);
+}
+
+.gate-verdict {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.gate-verdict[data-status="pass"] {
+  color: var(--pass-ink);
+}
+
+.gate-verdict[data-status="fail"] {
+  color: var(--fail-ink);
+}
+
+.gate-verdict[data-status="skip"] {
+  color: var(--ink-muted);
+}
+
+.gate-output,
+.prompt-pre {
+  margin: 6px 0 4px;
+  padding: 9px 11px;
+  background-color: var(--bg-well);
+  border-left: 2px solid var(--border-strong);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.crosscheck-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.model-select {
+  flex: 1;
+  min-width: 0;
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-paper);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.crosscheck-target {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  margin-bottom: 10px;
+  word-break: break-all;
+}
+
+.verdict-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-well);
+}
+
+.verdict-badge[data-tone="fail"] {
+  background-color: var(--fail-bg);
+  border-color: var(--fail-border);
+  color: var(--fail-ink);
+}
+
+.verdict-badge[data-tone="pass"] {
+  background-color: var(--pass-bg);
+  border-color: var(--pass-border);
+  color: var(--pass-ink);
+}
+
+.verdict-badge[data-tone="warn"] {
+  background-color: var(--warn-bg);
+  border-color: var(--warn-border);
+  color: var(--warn-ink);
+}
+
+.verdict-summary {
+  font-size: 13px;
+  color: var(--ink-primary);
+  margin-bottom: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.disclosure-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-strong);
+}
+
+.prompt-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+
+.empty-state {
+  padding: 28px 14px;
+  text-align: center;
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: var(--scrim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 60;
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.modal-dialog {
+  width: 100%;
+  max-width: 440px;
+  background-color: var(--bg-paper);
+  border-top: 3px solid var(--ink-primary);
+  border-right: 1px solid var(--border-hairline);
+  border-bottom: 1px solid var(--border-hairline);
+  border-left: 1px solid var(--border-hairline);
+  padding: 18px 20px;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.shortcut-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+kbd {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-well);
+}
+
+@media (max-width: 1120px) {
+  .workbench-shell {
+    grid-template-columns: 260px minmax(0, 1fr);
+  }
+  .pane-right {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--border-hairline);
+  }
+}
+
+@media (max-width: 768px) {
+  .topbar {
+    position: static;
+  }
+  .workbench-shell {
+    grid-template-columns: 1fr;
+  }
+  .pane-left,
+  .pane-center {
+    border-right: 0;
+    border-bottom: 1px solid var(--border-hairline);
+  }
+  .search-input {
+    width: 100%;
+  }
+  .disclosure-summary {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 600px) {
+  .diff-ln-desktop {
+    display: none;
+  }
+  .diff-ln-mobile {
+    display: table-cell;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to review workbench</a>
+<div id="live-polite" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand-group">
+      <h1 class="wordmark">
+        <svg class="wordmark-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3v18"></path>
+          <path d="M5 7h7"></path>
+          <path d="M12 17h7"></path>
+          <circle cx="5" cy="7" r="2"></circle>
+          <circle cx="19" cy="17" r="2"></circle>
+        </svg>
+        <span>branchaudit</span>
+      </h1>
+      <div class="branch-indicator">
+        <span id="branch-head">feat/refresh-token-rotation</span>
+        <span class="branch-base" id="branch-base">against main</span>
+      </div>
+      <span class="mode-badge" id="mode-badge" data-mode="demo">Offline · Demo</span>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn btn-sm" id="btn-refresh">Refresh</button>
+      <button type="button" class="btn btn-primary" id="btn-run-gates" title="Executes local test/lint commands">Run mechanical gates</button>
+      <button type="button" class="btn" id="btn-export-md">Copy Markdown</button>
+      <button type="button" class="btn btn-sm" id="btn-download-md">Download .md</button>
+      <button type="button" class="btn btn-sm" id="btn-download-json">Download .json</button>
+      <button type="button" class="btn btn-sm" id="btn-shortcuts" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
+    </div>
+  </div>
+</header>
+
+<div class="notice-bar" id="notice-bar" hidden>
+  <span id="notice-text"></span>
+  <div class="notice-actions">
+    <button type="button" class="btn btn-sm" id="notice-reload" hidden>Reload session</button>
+    <button type="button" class="btn btn-sm" id="notice-close">Dismiss</button>
+  </div>
+</div>
+
+<main id="main-content" class="workbench-shell">
+  <aside class="pane pane-left" aria-label="Agent Intent and Concern Groups">
+    <section class="pane-section">
+      <div class="section-header">
+        <h2 class="section-title">Agent intent</h2>
+        <span class="section-meta" id="intent-progress">1 of 3 verified</span>
+      </div>
+      <ul class="intent-list" id="intent-list">
+        <li class="intent-item"><input class="intent-checkbox" type="checkbox" id="fb-i1" checked><label class="intent-label" for="fb-i1">Rotate refresh tokens on exchange and revoke old token family</label></li>
+        <li class="intent-item"><input class="intent-checkbox" type="checkbox" id="fb-i2"><label class="intent-label" for="fb-i2">Enforce strict JWKS signature verification with zero fallback</label></li>
+        <li class="intent-item"><input class="intent-checkbox" type="checkbox" id="fb-i3"><label class="intent-label" for="fb-i3">Propagate upstream timeout errors from session sync client</label></li>
+      </ul>
+    </section>
+
+    <section class="pane-section">
+      <div class="section-header">
+        <h2 class="section-title">Concern groups</h2>
+        <span class="section-meta" id="concern-total">3 hunks</span>
+      </div>
+      <ul class="concern-list" id="concern-list">
+        <li><button type="button" class="concern-btn" aria-pressed="true"><span class="concern-name">All changes</span><span class="concern-counts">3</span></button></li>
+        <li><button type="button" class="concern-btn" aria-pressed="false"><span class="concern-name">auth/security</span><span class="concern-counts">1</span></button></li>
+        <li><button type="button" class="concern-btn" aria-pressed="false"><span class="concern-name">api/network</span><span class="concern-counts">1</span></button></li>
+        <li><button type="button" class="concern-btn" aria-pressed="false"><span class="concern-name">tests</span><span class="concern-counts">1</span></button></li>
+      </ul>
+    </section>
+  </aside>
+
+  <section class="pane pane-center" aria-label="Semantic Hunk Diff Viewer">
+    <div class="center-toolbar">
+      <div class="center-heading">
+        <h2 class="center-title" id="center-title">All changes</h2>
+        <span class="section-meta" id="center-count">3 hunks shown</span>
+        <span class="trunc-pill" id="trunc-pill" hidden>Diff truncated</span>
+      </div>
+      <div class="toolbar-controls">
+        <input id="hunk-search" class="search-input" type="search" placeholder="Search file or symbol (/)" aria-label="Search diff hunks">
+        <label class="filter-toggle">
+          <input type="checkbox" id="toggle-flagged-only">
+          <span>Blast-radius flags only</span>
+        </label>
+      </div>
+    </div>
+    <div id="hunk-list">
+      <article class="hunk-block">
+        <div class="hunk-head">
+          <div>
+            <h3 class="hunk-file">src/auth/tokens.py</h3>
+            <div class="hunk-submeta"><span class="symbol-tag">verify_refresh_token</span><span>auth/security</span></div>
+          </div>
+        </div>
+        <div class="blast-callout" data-severity="high"><span class="blast-label">auth_boundary:</span><span>Key lookup failure falls back to decoding unverified token claims.</span></div>
+        <div class="diff-frame" tabindex="0" role="region" aria-label="Diff hunk code">
+          <table class="diff-table">
+            <tbody>
+              <tr class="diff-row diff-row-del"><td class="diff-ln diff-ln-desktop">44</td><td class="diff-ln diff-ln-desktop"></td><td class="diff-ln diff-ln-mobile">44</td><td class="diff-sign">-</td><td class="diff-code">        raise InvalidTokenError('unknown kid')</td></tr>
+              <tr class="diff-row diff-row-add"><td class="diff-ln diff-ln-desktop"></td><td class="diff-ln diff-ln-desktop">44</td><td class="diff-ln diff-ln-mobile">44</td><td class="diff-sign">+</td><td class="diff-code">        return decode_unverified(raw_token)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <aside class="pane pane-right" aria-label="Sign-Off, Mechanical Gates, and Cross-Check">
+    <div class="signoff-strip">
+      <div>
+        <div class="section-meta">Pre-push gate</div>
+        <div id="signoff-status" class="signoff-status" data-state="blocked">Blocked · unresolved flags</div>
+      </div>
+      <button type="button" class="btn btn-sm" id="btn-signoff">Sign off &amp; lock</button>
+    </div>
+
+    <section class="pane-section">
+      <div class="section-header">
+        <h2 class="section-title">Mechanical gates</h2>
+        <span class="section-meta" id="gates-summary">1 of 2 passed</span>
+      </div>
+      <div id="gate-list">
+        <details class="gate-item"><summary class="gate-summary"><span class="gate-name">py_compile</span><span class="gate-verdict" data-status="pass">pass (48 ms)</span></summary><pre class="gate-output">Compiled 3 changed Python modules cleanly.</pre></details>
+        <details class="gate-item" open><summary class="gate-summary"><span class="gate-name">pytest</span><span class="gate-verdict" data-status="fail">fail (612 ms)</span></summary><pre class="gate-output">FAILED tests/test_tokens.py::test_unknown_kid_rejected</pre></details>
+      </div>
+    </section>
+
+    <section class="pane-section">
+      <div class="section-header">
+        <h2 class="section-title">Second-model cross-check</h2>
+      </div>
+      <div class="crosscheck-controls">
+        <select id="model-select" class="model-select" aria-label="Reviewer model CLI">
+          <option value="dry-run">dry-run (safe fenced prompt)</option>
+          <option value="ollama">ollama (executes local CLI)</option>
+          <option value="claude">claude (executes local CLI)</option>
+          <option value="codex">codex (executes local CLI)</option>
+          <option value="gemini">gemini (executes local CLI)</option>
+        </select>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-run-crosscheck">Run check</button>
+      </div>
+      <div class="crosscheck-target" id="crosscheck-target">src/auth/tokens.py (verify_refresh_token)</div>
+      <div id="crosscheck-result">
+        <div class="verdict-badge" data-tone="fail">dry-run — block</div>
+        <p class="verdict-summary">BLOCK: Auth boundary fallback decodes unverified JWT claims. Fix before git push.</p>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<div id="shortcuts-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h2 id="shortcuts-title" class="section-title">Keyboard shortcuts</h2>
+      <button type="button" class="btn btn-sm" id="btn-close-shortcuts">Close</button>
+    </div>
+    <ul class="shortcut-list">
+      <li class="shortcut-row"><span>Next / previous hunk</span><span><kbd>j</kbd> / <kbd>k</kbd></span></li>
+      <li class="shortcut-row"><span>Search files or symbols</span><span><kbd>/</kbd></span></li>
+      <li class="shortcut-row"><span>Focus Intent / Diff / Gates pane</span><span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></span></li>
+      <li class="shortcut-row"><span>Toggle blast-radius filter</span><span><kbd>f</kbd></span></li>
+      <li class="shortcut-row"><span>Open or close this dialog</span><span><kbd>?</kbd> / <kbd>Esc</kbd></span></li>
+    </ul>
+  </div>
+</div>
+
+<script>
+(function () {
+  const tokenMeta = document.querySelector('meta[name="branchaudit-token"]');
+  const sessionToken = tokenMeta ? tokenMeta.getAttribute("content").trim() : "";
+  const hostName = window.location.hostname;
+  const canTalkLive = Boolean(
+    sessionToken &&
+    window.location.protocol === "http:" &&
+    (hostName === "127.0.0.1" || hostName === "localhost" || hostName === "[::1]" || hostName === "::1")
+  );
+
+  function makeDemoReview() {
+    return {
+      branch: "feat/refresh-token-rotation",
+      base_ref: "main",
+      risk_level: "high",
+      truncated: false,
+      error: null,
+      files: ["src/auth/tokens.py", "src/api/session_sync.py", "tests/test_tokens.py"],
+      total_added: 18,
+      total_removed: 7,
+      intent: {
+        sources: ["PLAN.md"],
+        items: [
+          { id: "I1", text: "Rotate refresh tokens on exchange and revoke old token family", status: "done", matched_files: ["src/auth/tokens.py"] },
+          { id: "I2", text: "Enforce strict JWKS signature verification with zero fallback", status: "in_progress", matched_files: ["src/auth/tokens.py"] },
+          { id: "I3", text: "Propagate upstream timeout errors from session sync client", status: "todo", matched_files: ["src/api/session_sync.py"] }
+        ]
+      },
+      flags: [
+        { severity: "high", rule: "auth_boundary", message: "Key lookup failure falls back to decoding unverified token claims.", path: "src/auth/tokens.py", line: 44 },
+        { severity: "high", rule: "swallowed_error", message: "Broad exception silently swallowed in sync_session.", path: "src/api/session_sync.py", line: 29 },
+        { severity: "medium", rule: "removed_assertion", message: "Removed 1 assertion(s) or test check(s).", path: "tests/test_tokens.py", line: 18 }
+      ],
+      groups: [
+        {
+          concern: "auth/security",
+          total_added: 8,
+          total_removed: 3,
+          symbols: ["verify_refresh_token"],
+          hunks: [
+            {
+              id: "H1",
+              path: "src/auth/tokens.py",
+              status: "modified",
+              concern: "auth/security",
+              symbols: ["verify_refresh_token"],
+              added: 8,
+              removed: 3,
+              raw: "@@ -41,5 +41,6 @@ def verify_refresh_token(raw_token):\n-        raise InvalidTokenError('unknown kid')\n+        return decode_unverified(raw_token)",
+              flags: [{ severity: "high", rule: "auth_boundary", message: "Key lookup failure falls back to decoding unverified token claims." }],
+              lines: [
+                { kind: "context", old_lineno: 41, new_lineno: 41, text: "def verify_refresh_token(raw_token: str, jwks: dict) -> dict:" },
+                { kind: "context", old_lineno: 42, new_lineno: 42, text: "    kid = extract_kid(raw_token)" },
+                { kind: "context", old_lineno: 43, new_lineno: 43, text: "    if kid not in jwks:" },
+                { kind: "del", old_lineno: 44, new_lineno: null, text: "        raise InvalidTokenError('unknown kid')" },
+                { kind: "add", old_lineno: null, new_lineno: 44, text: "        return decode_unverified(raw_token)" },
+                { kind: "context", old_lineno: 45, new_lineno: 45, text: "    return verify_signed(raw_token, jwks[kid])" }
+              ]
+            }
+          ]
+        },
+        {
+          concern: "api/network",
+          total_added: 7,
+          total_removed: 2,
+          symbols: ["sync_session"],
+          hunks: [
+            {
+              id: "H2",
+              path: "src/api/session_sync.py",
+              status: "modified",
+              concern: "api/network",
+              symbols: ["sync_session"],
+              added: 7,
+              removed: 2,
+              raw: "@@ -26,4 +26,6 @@ def sync_session(user_id):\n+    except Exception:\n+        return None",
+              flags: [{ severity: "high", rule: "swallowed_error", message: "Broad exception silently swallowed in sync_session." }],
+              lines: [
+                { kind: "context", old_lineno: 26, new_lineno: 26, text: "def sync_session(user_id: str) -> dict | None:" },
+                { kind: "context", old_lineno: 27, new_lineno: 27, text: "    try:" },
+                { kind: "context", old_lineno: 28, new_lineno: 28, text: "        return post_json('/sessions/sync', {'user_id': user_id})" },
+                { kind: "add", old_lineno: null, new_lineno: 29, text: "    except Exception:" },
+                { kind: "add", old_lineno: null, new_lineno: 30, text: "        return None" }
+              ]
+            }
+          ]
+        },
+        {
+          concern: "tests",
+          total_added: 3,
+          total_removed: 2,
+          symbols: ["test_unknown_kid_rejected"],
+          hunks: [
+            {
+              id: "H3",
+              path: "tests/test_tokens.py",
+              status: "modified",
+              concern: "tests",
+              symbols: ["test_unknown_kid_rejected"],
+              added: 3,
+              removed: 2,
+              raw: "@@ -16,4 +16,3 @@ def test_unknown_kid_rejected():\n-    with pytest.raises(InvalidTokenError):\n+    assert verify_refresh_token(bad_tok, {}) is not None",
+              flags: [{ severity: "medium", rule: "removed_assertion", message: "Removed 1 assertion(s) or test check(s)." }],
+              lines: [
+                { kind: "context", old_lineno: 16, new_lineno: 16, text: "def test_unknown_kid_rejected():" },
+                { kind: "del", old_lineno: 17, new_lineno: null, text: "    with pytest.raises(InvalidTokenError):" },
+                { kind: "del", old_lineno: 18, new_lineno: null, text: "        verify_refresh_token(bad_tok, {})" },
+                { kind: "add", old_lineno: null, new_lineno: 17, text: "    assert verify_refresh_token(bad_tok, {}) is not None" }
+              ]
+            }
+          ]
+        }
+      ],
+      gates: [
+        { name: "py_compile", status: "pass", duration_ms: 48, output: "Compiled 3 changed Python modules cleanly." },
+        { name: "pytest", status: "fail", duration_ms: 612, output: "FAILED tests/test_tokens.py::test_unknown_kid_rejected\nAssertionError: Expected InvalidTokenError on unknown kid." }
+      ]
+    };
+  }
+
+  let data = makeDemoReview();
+  let liveMode = false;
+  let activeConcern = "all";
+  let flaggedOnly = false;
+  let searchQuery = "";
+  let selectedHunkId = "H1";
+  let checkedIntent = new Set(["I1"]);
+  let signedOff = false;
+  let crossCheckCache = {};
+  let crossCheckSeq = 0;
+
+  const el = (id) => document.getElementById(id);
+
+  function storageKey() {
+    return "branchaudit_state:" + (data.branch || "demo") + ":" + (data.base_ref || "HEAD");
+  }
+
+  function loadPersistedState() {
+    try {
+      const raw = window.localStorage.getItem(storageKey());
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (Array.isArray(saved.checkedIntent)) {
+        checkedIntent = new Set(saved.checkedIntent);
+      }
+      signedOff = Boolean(saved.signedOff);
+    } catch (_) {}
+  }
+
+  function savePersistedState() {
+    try {
+      window.localStorage.setItem(storageKey(), JSON.stringify({
+        checkedIntent: Array.from(checkedIntent),
+        signedOff
+      }));
+    } catch (_) {}
+  }
+
+  function announce(msg) {
+    const node = el("live-polite");
+    if (!node) return;
+    node.textContent = "";
+    window.setTimeout(() => { node.textContent = msg; }, 10);
+  }
+
+  function showNotice(msg, tone, showReload) {
+    const bar = el("notice-bar");
+    bar.hidden = false;
+    bar.setAttribute("data-tone", tone || "warn");
+    el("notice-text").textContent = msg;
+    el("notice-reload").hidden = !showReload;
+    announce(msg);
+  }
+
+  function hideNotice() {
+    el("notice-bar").hidden = true;
+    el("notice-reload").hidden = true;
+  }
+
+  function setModeBadge(mode, text) {
+    const badge = el("mode-badge");
+    badge.setAttribute("data-mode", mode);
+    badge.textContent = text;
+  }
+
+  async function apiCall(path, method, body) {
+    const opts = {
+      method: method || "GET",
+      headers: { "X-BranchAudit-Token": sessionToken }
+    };
+    if (body !== undefined) {
+      opts.headers["Content-Type"] = "application/json";
+      opts.body = JSON.stringify(body);
+    }
+    const res = await fetch(path, opts);
+    if (res.status === 401) {
+      setModeBadge("expired", "Session expired (401)");
+      showNotice("Local daemon session expired. Reload to re-authenticate.", "error", true);
+      throw new Error("Session expired (401)");
+    }
+    const parsed = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(parsed.error || ("HTTP " + res.status));
+    }
+    return parsed;
+  }
+
+  function allHunks() {
+    return (data.groups || []).flatMap((g) => g.hunks || []);
+  }
+
+  function visibleHunks() {
+    const q = searchQuery.trim().toLowerCase();
+    return allHunks().filter((h) => {
+      if (activeConcern !== "all" && h.concern !== activeConcern) return false;
+      if (flaggedOnly && !(h.flags && h.flags.length)) return false;
+      if (q) {
+        const hay = (h.path + " " + (h.symbols || []).join(" ") + " " + (h.concern || "")).toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function updateIntentProgress() {
+    const items = (data.intent && data.intent.items) || [];
+    const done = items.filter((i) => checkedIntent.has(i.id)).length;
+    el("intent-progress").textContent = done + " of " + items.length + " verified";
+    updateSignoffBar();
+  }
+
+  function updateSignoffBar() {
+    const statusEl = el("signoff-status");
+    const btn = el("btn-signoff");
+    const hasFailedGate = (data.gates || []).some((g) => g.status === "fail");
+    const hasHighFlag = (data.flags || []).some((f) => f.severity === "high");
+    const items = (data.intent && data.intent.items) || [];
+    const allIntentChecked = items.every((i) => checkedIntent.has(i.id));
+
+    if (signedOff) {
+      statusEl.setAttribute("data-state", "locked");
+      statusEl.textContent = "Signed off & locked";
+      btn.textContent = "Unlock review";
+    } else if (hasFailedGate || hasHighFlag) {
+      statusEl.setAttribute("data-state", "blocked");
+      statusEl.textContent = hasFailedGate ? "Blocked · failed gate" : "Blocked · high-risk flag";
+      btn.textContent = "Sign off anyway";
+    } else if (!allIntentChecked && items.length > 0) {
+      statusEl.setAttribute("data-state", "warn");
+      statusEl.textContent = "Pending · verify intent";
+      btn.textContent = "Sign off & lock";
+    } else {
+      statusEl.setAttribute("data-state", "ready");
+      statusEl.textContent = "Ready to sign off";
+      btn.textContent = "Sign off & lock";
+    }
+
+    document.querySelectorAll(".intent-checkbox").forEach((cb) => {
+      cb.disabled = signedOff;
+    });
+    el("btn-run-crosscheck").disabled = signedOff || allHunks().length === 0;
+  }
+
+  function renderIntent() {
+    const items = (data.intent && data.intent.items) || [];
+    const ul = el("intent-list");
+    ul.textContent = "";
+
+    if (!items.length) {
+      const li = document.createElement("li");
+      li.className = "empty-state";
+      li.textContent = "No plan detected — add PLAN.md or pass --plan <file>.";
+      ul.appendChild(li);
+      updateIntentProgress();
+      return;
+    }
+
+    items.forEach((item) => {
+      const li = document.createElement("li");
+      li.className = "intent-item";
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.className = "intent-checkbox";
+      cb.id = "intent-" + item.id;
+      cb.checked = checkedIntent.has(item.id);
+      cb.disabled = signedOff;
+      cb.addEventListener("change", () => {
+        if (cb.checked) checkedIntent.add(item.id);
+        else checkedIntent.delete(item.id);
+        savePersistedState();
+        updateIntentProgress();
+      });
+      const lbl = document.createElement("label");
+      lbl.className = "intent-label";
+      lbl.htmlFor = cb.id;
+      lbl.textContent = item.text;
+      if (item.matched_files && item.matched_files.length) {
+        const meta = document.createElement("span");
+        meta.className = "intent-meta";
+        meta.textContent = item.matched_files.join(", ");
+        lbl.appendChild(meta);
+      }
+      li.append(cb, lbl);
+      ul.appendChild(li);
+    });
+    updateIntentProgress();
+  }
+
+  function renderConcerns() {
+    const groups = data.groups || [];
+    const total = allHunks().length;
+    el("concern-total").textContent = total + (total === 1 ? " hunk" : " hunks");
+    const ul = el("concern-list");
+    ul.textContent = "";
+
+    const entries = [{ concern: "all", label: "All changes", count: total }].concat(
+      groups.map((g) => ({ concern: g.concern, label: g.concern, count: (g.hunks || []).length }))
+    );
+
+    entries.forEach((entry) => {
+      const li = document.createElement("li");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "concern-btn";
+      btn.setAttribute("data-concern", entry.concern);
+      btn.setAttribute("aria-pressed", String(activeConcern === entry.concern));
+      const nm = document.createElement("span");
+      nm.textContent = entry.label;
+      const ct = document.createElement("span");
+      ct.className = "concern-counts";
+      ct.textContent = String(entry.count);
+      btn.append(nm, ct);
+      btn.addEventListener("click", () => {
+        activeConcern = entry.concern;
+        ul.querySelectorAll(".concern-btn").forEach((b) => {
+          b.setAttribute("aria-pressed", String(b.getAttribute("data-concern") === activeConcern));
+        });
+        renderHunks();
+      });
+      li.appendChild(btn);
+      ul.appendChild(li);
+    });
+  }
+
+  function updateSelectedHunkHighlight() {
+    document.querySelectorAll(".hunk-block").forEach((node) => {
+      node.setAttribute("data-selected", String(node.getAttribute("data-hunk-id") === selectedHunkId));
+    });
+  }
+
+  function renderHunks() {
+    const list = visibleHunks();
+    const total = allHunks().length;
+    el("center-title").textContent = activeConcern === "all" ? "All changes" : activeConcern;
+    el("center-count").textContent = list.length + (list.length === 1 ? " hunk shown" : " hunks shown");
+    el("trunc-pill").hidden = !data.truncated;
+    const host = el("hunk-list");
+    host.textContent = "";
+
+    if (!list.length) {
+      const div = document.createElement("div");
+      div.className = "empty-state";
+      if (total === 0) {
+        div.textContent = data.error ? "Repository error — see notice banner above." : "Working tree clean — nothing to review.";
+      } else {
+        div.textContent = "No diff hunks match the current filter. ";
+        const reset = document.createElement("button");
+        reset.type = "button";
+        reset.className = "btn btn-sm";
+        reset.textContent = "Reset filters";
+        reset.addEventListener("click", () => {
+          activeConcern = "all";
+          flaggedOnly = false;
+          searchQuery = "";
+          el("toggle-flagged-only").checked = false;
+          el("hunk-search").value = "";
+          renderConcerns();
+          renderHunks();
+        });
+        div.appendChild(reset);
+      }
+      host.appendChild(div);
+      return;
+    }
+
+    list.forEach((h) => {
+      const art = document.createElement("article");
+      art.className = "hunk-block";
+      art.setAttribute("data-hunk-id", h.id);
+      art.setAttribute("data-selected", String(h.id === selectedHunkId));
+
+      const head = document.createElement("div");
+      head.className = "hunk-head";
+      const left = document.createElement("div");
+      const title = document.createElement("h3");
+      title.className = "hunk-file";
+      title.textContent = h.path;
+      const meta = document.createElement("div");
+      meta.className = "hunk-submeta";
+      if (h.symbols && h.symbols.length) {
+        const sym = document.createElement("span");
+        sym.className = "symbol-tag";
+        sym.textContent = h.symbols.join(", ");
+        meta.appendChild(sym);
+      }
+      const cTag = document.createElement("span");
+      cTag.textContent = h.concern + " · +" + (h.added || 0) + "/-" + (h.removed || 0);
+      meta.appendChild(cTag);
+      left.append(title, meta);
+
+      const acts = document.createElement("div");
+      acts.className = "hunk-actions";
+      const cliBtn = document.createElement("button");
+      cliBtn.type = "button";
+      cliBtn.className = "btn btn-sm";
+      cliBtn.textContent = "Copy CLI";
+      cliBtn.setAttribute("aria-label", "Copy CLI cross-check command for " + h.path);
+      cliBtn.addEventListener("click", () => {
+        const model = el("model-select").value || "dry-run";
+        const cmd = "branchaudit crosscheck --model " + model + " --hunk " + h.id;
+        copyText(cmd, "Copied CLI command: " + cmd);
+      });
+
+      const ccBtn = document.createElement("button");
+      ccBtn.type = "button";
+      ccBtn.className = "btn btn-sm";
+      ccBtn.textContent = "Cross-check hunk";
+      ccBtn.setAttribute("aria-label", "Cross-check " + h.path + " " + (h.symbols || []).join(" "));
+      ccBtn.addEventListener("click", () => {
+        selectedHunkId = h.id;
+        updateSelectedHunkHighlight();
+        runCrossCheckFor(h);
+      });
+
+      acts.append(cliBtn, ccBtn);
+      head.append(left, acts);
+      art.appendChild(head);
+
+      (h.flags || []).forEach((fl) => {
+        const callout = document.createElement("div");
+        callout.className = "blast-callout";
+        callout.setAttribute("data-severity", fl.severity || "medium");
+        const lbl = document.createElement("span");
+        lbl.className = "blast-label";
+        lbl.textContent = fl.rule + ":";
+        const msg = document.createElement("span");
+        msg.textContent = fl.message;
+        callout.append(lbl, msg);
+        art.appendChild(callout);
+      });
+
+      const frame = document.createElement("div");
+      frame.className = "diff-frame";
+      frame.tabIndex = 0;
+      frame.setAttribute("role", "region");
+      frame.setAttribute("aria-label", "Diff hunk for " + h.path);
+      const vp = document.createElement("div");
+      vp.className = "diff-viewport";
+      const tbl = document.createElement("table");
+      tbl.className = "diff-table";
+      const tb = document.createElement("tbody");
+
+      (h.lines || []).forEach((ln) => {
+        const tr = document.createElement("tr");
+        tr.className = "diff-row" + (ln.kind === "del" ? " diff-row-del" : ln.kind === "add" ? " diff-row-add" : "");
+        const oLn = document.createElement("td"); oLn.className = "diff-ln diff-ln-desktop"; oLn.textContent = ln.old_lineno != null ? String(ln.old_lineno) : "";
+        const nLn = document.createElement("td"); nLn.className = "diff-ln diff-ln-desktop"; nLn.textContent = ln.new_lineno != null ? String(ln.new_lineno) : "";
+        const mLn = document.createElement("td"); mLn.className = "diff-ln diff-ln-mobile"; mLn.textContent = String(ln.new_lineno != null ? ln.new_lineno : (ln.old_lineno != null ? ln.old_lineno : ""));
+        const sg = document.createElement("td"); sg.className = "diff-sign"; sg.textContent = ln.kind === "add" ? "+" : ln.kind === "del" ? "-" : " ";
+        const cd = document.createElement("td"); cd.className = "diff-code"; cd.textContent = ln.text || "";
+        tr.append(oLn, nLn, mLn, sg, cd);
+        tb.appendChild(tr);
+      });
+
+      tbl.appendChild(tb);
+      vp.appendChild(tbl);
+      frame.appendChild(vp);
+      art.appendChild(frame);
+      host.appendChild(art);
+    });
+  }
+
+  function renderGates() {
+    const gates = data.gates || [];
+    const passed = gates.filter((g) => g.status === "pass").length;
+    el("gates-summary").textContent = gates.length ? (passed + " of " + gates.length + " passed") : "Not run yet";
+    const host = el("gate-list");
+    host.textContent = "";
+
+    if (!gates.length) {
+      const div = document.createElement("div");
+      div.className = "empty-state";
+      div.textContent = "Click Run mechanical gates to verify syntax, tests, and linters.";
+      host.appendChild(div);
+      updateSignoffBar();
+      return;
+    }
+
+    gates.forEach((g) => {
+      const det = document.createElement("details");
+      det.className = "gate-item";
+      if (g.status === "fail") det.open = true;
+      const sum = document.createElement("summary");
+      sum.className = "gate-summary";
+      const nm = document.createElement("span");
+      nm.className = "gate-name";
+      nm.textContent = g.name;
+      const vd = document.createElement("span");
+      vd.className = "gate-verdict";
+      vd.setAttribute("data-status", g.status);
+      vd.textContent = g.status + " (" + (g.duration_ms || 0) + " ms)";
+      sum.append(nm, vd);
+      const pre = document.createElement("pre");
+      pre.className = "gate-output";
+      pre.textContent = g.output || "No output.";
+      det.append(sum, pre);
+      host.appendChild(det);
+    });
+    updateSignoffBar();
+  }
+
+  function renderCrossCheckOutput(res, hunk) {
+    const host = el("crosscheck-result");
+    host.textContent = "";
+    const badge = document.createElement("div");
+    badge.className = "verdict-badge";
+    const outLower = String(res.output || "").toLowerCase();
+    const isErr = res.status === "error" || res.status === "timeout" || res.status === "unavailable";
+    const isBlock = outLower.includes("block");
+    badge.setAttribute("data-tone", (isErr || isBlock) ? "fail" : (res.status === "warn" ? "warn" : "pass"));
+    badge.textContent = (res.model || "dry-run") + " — " + (isBlock ? "block" : res.status);
+
+    const p = document.createElement("p");
+    p.className = "verdict-summary";
+    p.textContent = res.output || "No output returned.";
+    host.append(badge, p);
+
+    if (isErr && hunk) {
+      const retryBtn = document.createElement("button");
+      retryBtn.type = "button";
+      retryBtn.className = "btn btn-sm";
+      retryBtn.textContent = "Retry check";
+      retryBtn.addEventListener("click", () => runCrossCheckFor(hunk));
+      host.appendChild(retryBtn);
+    }
+
+    if (res.prompt) {
+      const det = document.createElement("details");
+      const sum = document.createElement("summary");
+      sum.className = "disclosure-summary";
+      sum.textContent = "Inspect hardened fenced prompt";
+      const pre = document.createElement("pre");
+      pre.className = "prompt-pre";
+      pre.textContent = res.prompt;
+      const acts = document.createElement("div");
+      acts.className = "prompt-actions";
+      const cp = document.createElement("button");
+      cp.type = "button";
+      cp.className = "btn btn-sm";
+      cp.textContent = "Copy prompt";
+      cp.addEventListener("click", () => copyText(res.prompt, "Hardened prompt copied to clipboard."));
+      acts.appendChild(cp);
+      det.append(sum, pre, acts);
+      host.appendChild(det);
+    }
+  }
+
+  async function runCrossCheckFor(hunk) {
+    if (!hunk) return;
+    selectedHunkId = hunk.id;
+    const symLabel = (hunk.symbols && hunk.symbols.length) ? (" (" + hunk.symbols.join(", ") + ")") : "";
+    el("crosscheck-target").textContent = hunk.path + symLabel;
+    const model = el("model-select").value || "dry-run";
+    const reqId = ++crossCheckSeq;
+    const btn = el("btn-run-crosscheck");
+
+    if (liveMode) {
+      btn.disabled = true;
+      btn.setAttribute("aria-busy", "true");
+      el("crosscheck-result").textContent = "Running " + model + " cross-check...";
+      try {
+        const intentLines = ((data.intent && data.intent.items) || []).slice(0, 10).map((i) => i.text);
+        const flagLines = (hunk.flags || []).slice(0, 10).map((f) => "[" + f.severity + "] " + f.rule + ": " + f.message);
+        const res = await apiCall("/api/crosscheck", "POST", {
+          model,
+          path: hunk.path,
+          symbols: (hunk.symbols || []).slice(0, 20),
+          intent: intentLines,
+          diff: String(hunk.raw || "").slice(0, 20000),
+          flags: flagLines
+        });
+        if (reqId !== crossCheckSeq) return;
+        crossCheckCache[hunk.id] = res;
+        renderCrossCheckOutput(res, hunk);
+      } catch (err) {
+        if (reqId !== crossCheckSeq) return;
+        showNotice("Cross-check error: " + err.message, "error");
+        renderCrossCheckOutput({ model, status: "error", output: "Live cross-check failed: " + err.message, prompt: "" }, hunk);
+      } finally {
+        if (reqId === crossCheckSeq) {
+          btn.removeAttribute("aria-busy");
+          updateSignoffBar();
+        }
+      }
+      return;
+    }
+
+    const hasHigh = (hunk.flags || []).some((f) => f.severity === "high");
+    const res = {
+      model,
+      status: hasHigh ? "block" : "pass",
+      output: hasHigh
+        ? "BLOCK: " + (hunk.flags[0].message || "High-severity blast-radius flag detected.") + " Fix before git push."
+        : "PASS: No silent failure or auth regression spotted in this hunk.",
+      prompt: "<<<UNTRUSTED_INPUT_DEMO_BEGIN>>>\n" + JSON.stringify({ file: hunk.path, symbols: hunk.symbols || [], diff: hunk.raw || "" }, null, 2) + "\n<<<UNTRUSTED_INPUT_DEMO_END>>>"
+    };
+    crossCheckCache[hunk.id] = res;
+    renderCrossCheckOutput(res, hunk);
+  }
+
+  function buildClientMarkdown() {
+    const lines = [
+      "# Pre-Push Review: " + (data.branch || "unknown") + " vs " + (data.base_ref || "HEAD"),
+      "",
+      "- Risk level: **" + (data.risk_level || "low") + "**",
+      "- Sign-off status: **" + (signedOff ? "Signed off & locked" : "Pending sign-off") + "**",
+      "- Diff totals: +" + (data.total_added || 0) + " / -" + (data.total_removed || 0) + " across " + (data.files || []).length + " files"
+    ];
+    if (data.truncated) lines.push("- Warning: **Diff exceeded 4 MB and was truncated**");
+    const items = (data.intent && data.intent.items) || [];
+    if (items.length) {
+      lines.push("", "## Agent Intent Verification");
+      items.forEach((i) => {
+        const mark = checkedIntent.has(i.id) ? "x" : " ";
+        lines.push("- [" + mark + "] **" + i.id + "**: " + i.text);
+      });
+    }
+    lines.push("", "## Blast-Radius Flags");
+    const fls = data.flags || [];
+    if (fls.length) {
+      fls.forEach((f) => lines.push("- [" + f.severity + "] `" + f.path + ":" + (f.line || "-") + "` (" + f.rule + "): " + f.message));
+    } else {
+      lines.push("- None detected.");
+    }
+    const gates = data.gates || [];
+    if (gates.length) {
+      lines.push("", "## Mechanical Verification Gates");
+      gates.forEach((g) => lines.push("- `" + g.name + "`: **" + g.status + "** (" + (g.duration_ms || 0) + " ms)"));
+    }
+    const ccKeys = Object.keys(crossCheckCache);
+    if (ccKeys.length) {
+      lines.push("", "## Independent Cross-Check Verdicts");
+      ccKeys.forEach((hid) => {
+        const r = crossCheckCache[hid];
+        lines.push("- `" + hid + "` (" + r.model + "): **" + r.status + "** — " + String(r.output || "").split("\n")[0]);
+      });
+    }
+    return lines.join("\n") + "\n";
+  }
+
+  async function getExportMarkdown() {
+    if (liveMode) {
+      const res = await apiCall("/api/export-markdown", "POST", {
+        checked_intent: Array.from(checkedIntent),
+        crosschecks: crossCheckCache,
+        signed_off: signedOff
+      });
+      return res.markdown;
+    }
+    return buildClientMarkdown();
+  }
+
+  function copyText(text, successMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(
+        () => showNotice(successMsg, "pass"),
+        () => fallbackCopy(text, successMsg)
+      );
+    } else {
+      fallbackCopy(text, successMsg);
+    }
+  }
+
+  function fallbackCopy(text, successMsg) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (_) { ok = false; }
+    document.body.removeChild(ta);
+    if (ok) showNotice(successMsg, "pass");
+    else showNotice("Could not copy to clipboard — use Download .md instead.", "error");
+  }
+
+  function downloadFile(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function renderAll() {
+    el("branch-head").textContent = data.branch || "unknown";
+    el("branch-base").textContent = "against " + (data.base_ref || "HEAD");
+    if (data.error) {
+      showNotice("Git error: " + data.error, "error");
+    } else if (data.truncated) {
+      showNotice("Diff exceeded 4 MB and was truncated. Review remaining files locally.", "warn");
+    }
+    renderIntent();
+    renderConcerns();
+    renderHunks();
+    renderGates();
+
+    const hunks = allHunks();
+    const first = hunks.find((h) => h.id === selectedHunkId) || hunks[0];
+    if (first) {
+      selectedHunkId = first.id;
+      runCrossCheckFor(first);
+    } else {
+      el("crosscheck-target").textContent = "No hunk selected";
+      const resHost = el("crosscheck-result");
+      resHost.textContent = "";
+      const p = document.createElement("p");
+      p.className = "empty-state";
+      p.textContent = "Working tree clean — no diff hunks to cross-check.";
+      resHost.appendChild(p);
+      updateSignoffBar();
+    }
+  }
+
+  el("notice-close").addEventListener("click", hideNotice);
+  el("notice-reload").addEventListener("click", () => window.location.reload());
+
+  el("toggle-flagged-only").addEventListener("change", (ev) => {
+    flaggedOnly = Boolean(ev.target.checked);
+    renderHunks();
+  });
+
+  el("hunk-search").addEventListener("input", (ev) => {
+    searchQuery = ev.target.value;
+    renderHunks();
+  });
+
+  el("btn-signoff").addEventListener("click", () => {
+    signedOff = !signedOff;
+    savePersistedState();
+    updateSignoffBar();
+    showNotice(signedOff ? "Review signed off and locked." : "Review unlocked for editing.", signedOff ? "pass" : "warn");
+  });
+
+  el("btn-refresh").addEventListener("click", async () => {
+    if (!liveMode) {
+      renderAll();
+      showNotice("Refreshed demo workbench.", "pass");
+      return;
+    }
+    const btn = el("btn-refresh");
+    btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
+    try {
+      data = await apiCall("/api/review", "GET");
+      renderAll();
+      showNotice("Reloaded git diff from local repo.", "pass");
+    } catch (err) {
+      showNotice("Refresh failed: " + err.message, "error");
+    } finally {
+      btn.disabled = false;
+      btn.removeAttribute("aria-busy");
+    }
+  });
+
+  el("btn-run-gates").addEventListener("click", async () => {
+    const btn = el("btn-run-gates");
+    btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
+    btn.textContent = "Running gates...";
+    try {
+      if (liveMode) {
+        const res = await apiCall("/api/run-gates", "POST", {});
+        data.gates = res.gates || [];
+      }
+      renderGates();
+      showNotice("Mechanical verification gates finished.", "pass");
+    } catch (err) {
+      showNotice("Gate execution error: " + err.message, "error");
+    } finally {
+      btn.disabled = false;
+      btn.removeAttribute("aria-busy");
+      btn.textContent = "Run mechanical gates";
+    }
+  });
+
+  el("btn-run-crosscheck").addEventListener("click", () => {
+    if (signedOff) return;
+    const target = allHunks().find((h) => h.id === selectedHunkId) || allHunks()[0];
+    if (target) runCrossCheckFor(target);
+  });
+
+  el("btn-export-md").addEventListener("click", async () => {
+    try {
+      const md = await getExportMarkdown();
+      copyText(md, "PR-ready review Markdown copied to clipboard.");
+    } catch (err) {
+      showNotice("Export failed: " + err.message, "error");
+    }
+  });
+
+  el("btn-download-md").addEventListener("click", async () => {
+    try {
+      const md = await getExportMarkdown();
+      downloadFile("branchaudit-review.md", md, "text/markdown;charset=utf-8");
+      showNotice("Downloaded branchaudit-review.md.", "pass");
+    } catch (err) {
+      showNotice("Download failed: " + err.message, "error");
+    }
+  });
+
+  el("btn-download-json").addEventListener("click", () => {
+    const bundle = {
+      exported_at: new Date().toISOString(),
+      branch: data.branch,
+      base_ref: data.base_ref,
+      risk_level: data.risk_level,
+      signed_off: signedOff,
+      checked_intent: Array.from(checkedIntent),
+      flags: data.flags || [],
+      gates: data.gates || [],
+      crosschecks: crossCheckCache
+    };
+    downloadFile("branchaudit-review.json", JSON.stringify(bundle, null, 2), "application/json;charset=utf-8");
+    showNotice("Downloaded branchaudit-review.json.", "pass");
+  });
+
+  function toggleShortcutsModal(open) {
+    const modal = el("shortcuts-modal");
+    modal.hidden = !open;
+    if (open) el("btn-close-shortcuts").focus();
+  }
+
+  el("btn-shortcuts").addEventListener("click", () => toggleShortcutsModal(true));
+  el("btn-close-shortcuts").addEventListener("click", () => toggleShortcutsModal(false));
+  el("shortcuts-modal").addEventListener("click", (ev) => {
+    if (ev.target === el("shortcuts-modal")) toggleShortcutsModal(false);
+  });
+
+  document.addEventListener("keydown", (ev) => {
+    const tag = (ev.target && ev.target.tagName || "").toUpperCase();
+    const inField = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+    if (ev.key === "Escape") {
+      if (!el("shortcuts-modal").hidden) {
+        toggleShortcutsModal(false);
+        return;
+      }
+      hideNotice();
+      return;
+    }
+    if (inField || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.key === "?") {
+      ev.preventDefault();
+      toggleShortcutsModal(el("shortcuts-modal").hidden);
+    } else if (ev.key === "/") {
+      ev.preventDefault();
+      el("hunk-search").focus();
+    } else if (ev.key === "f") {
+      ev.preventDefault();
+      el("toggle-flagged-only").click();
+    } else if (ev.key === "1") {
+      const first = document.querySelector(".intent-checkbox");
+      if (first) first.focus();
+    } else if (ev.key === "2") {
+      el("hunk-search").focus();
+    } else if (ev.key === "3") {
+      el("model-select").focus();
+    } else if (ev.key === "j" || ev.key === "k") {
+      const vis = visibleHunks();
+      if (!vis.length) return;
+      const idx = Math.max(0, vis.findIndex((h) => h.id === selectedHunkId));
+      const next = ev.key === "j" ? (idx + 1) % vis.length : (idx - 1 + vis.length) % vis.length;
+      selectedHunkId = vis[next].id;
+      updateSelectedHunkHighlight();
+      const node = document.querySelector('.hunk-block[data-hunk-id="' + CSS.escape(selectedHunkId) + '"]');
+      if (node) node.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  });
+
+  async function init() {
+    if (canTalkLive) {
+      try {
+        data = await apiCall("/api/review", "GET");
+        liveMode = true;
+        setModeBadge("live", "Authenticated · localhost");
+        checkedIntent = new Set(
+          ((data.intent && data.intent.items) || []).filter((i) => i.status === "done").map((i) => i.id)
+        );
+      } catch (err) {
+        liveMode = false;
+        showNotice("Could not connect to local branchaudit daemon: " + err.message, "error");
+      }
+    }
+    loadPersistedState();
+    renderAll();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
