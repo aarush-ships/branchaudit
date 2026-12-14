@@ -61,6 +61,9 @@ mechanical gates:
   - unittest: pass (94ms)
 ```
 
+> [!WARNING]
+> **Gates run the repository's own code.** `--with-gates`, `branchaudit gates` and the UI's gate button execute commands such as `pytest` or `python -m unittest` inside the repo, with your full environment (tokens, SSH agent, cloud credentials). Only run gates on branches you trust, or inside a container or VM. The review itself, flags and diff grouping are static and heuristic: they point you at risky hunks but are not a security check and do not prove a change is safe.
+
 ### Step 2: Open the local 3-pane web workbench
 ```bash
 branchaudit ui
