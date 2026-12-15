@@ -8,6 +8,12 @@ import tempfile
 
 MAX_DIFF_CHARS = 18_000
 
+GEMINI_UNSANDBOXED_WARNING = (
+    "Warning: the gemini preset is not sandboxed. It runs with --approval-mode default "
+    "(no auto-approved tools) in an empty temp directory, but unlike the codex preset it has "
+    "no read-only sandbox. Set GEMINI_SANDBOX=docker (or podman/sandbox-exec) to sandbox it."
+)
+
 
 @dataclass
 class CrossCheckResult:
@@ -25,7 +31,9 @@ def _model_cmd(chosen: str) -> list[str] | None:
         "claude": ["claude", "-p", "--bare", "--max-turns", "1"],
         "codex": ["codex", "exec", "--ephemeral", "--sandbox", "read-only", "-"],
         "ollama": ["ollama", "run", ollama_model],
-        "gemini": ["gemini", "-p", ""],
+        # Gemini CLI has no read-only flag that works on every install. "default" approval
+        # mode means no tool is auto-approved, so headless runs cannot edit files or run shell.
+        "gemini": ["gemini", "--approval-mode", "default", "-p", ""],
     }
     return cmds.get(chosen)
 
@@ -117,6 +125,9 @@ def run_crosscheck(
         else:
             out = stdout or stderr
             status = "warn" if truncated else "ok"
+            if chosen == "gemini" and not os.environ.get("GEMINI_SANDBOX", "").strip():
+                out = f"{GEMINI_UNSANDBOXED_WARNING}\n\n{out}"
+                status = "warn"
         return CrossCheckResult(chosen, True, status, truncated, prompt, out[:16_000])
     except subprocess.TimeoutExpired:
         return CrossCheckResult(chosen, True, "timeout", truncated, prompt, f"Model CLI '{cmd[0]}' timed out after {timeout}s.")

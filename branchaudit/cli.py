@@ -145,7 +145,7 @@ def main(argv: list[str] | None = None) -> int:
             args.out.write_text(out_text, encoding="utf-8")
         else:
             print(out_text, end="")
-        return 0
+        return 1 if any(g["status"] == "fail" for g in gates) else 0
 
     if args.cmd == "ui":
         try:

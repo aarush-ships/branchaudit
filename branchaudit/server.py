@@ -112,6 +112,21 @@ def render_review_markdown(
     return "\n".join(lines) + "\n"
 
 
+def _content_security_policy(nonce: str = "") -> str:
+    """Strict CSP. The UI's inline <script>/<style> run only with the per-response nonce."""
+    src = f"'nonce-{nonce}'" if nonce else "'none'"
+    return (
+        "default-src 'none'; "
+        f"script-src {src}; "
+        f"style-src {src}; "
+        "img-src 'self' data:; "
+        "connect-src 'self'; "
+        "base-uri 'none'; "
+        "form-action 'none'; "
+        "frame-ancestors 'none'"
+    )
+
+
 def run_server(
     repo: str | Path = ".",
     mode: str = "all",
@@ -147,9 +162,8 @@ def run_server(
                 return False
             if parsed.path or parsed.params or parsed.query or parsed.fragment:
                 return False
-            return parsed.hostname in ("127.0.0.1", "localhost", "::1") and (
-                port_val is None or port_val == self.server.server_port
-            )
+            # Require the exact bound port: a portless Host is what a DNS-rebinding page on :80 sends.
+            return parsed.hostname in ("127.0.0.1", "localhost", "::1") and port_val == self.server.server_port
 
         def _valid_origin(self) -> bool:
             sfs = self.headers.get("Sec-Fetch-Site", "").strip().lower()
@@ -177,7 +191,10 @@ def run_server(
             got = self.headers.get("X-BranchAudit-Token", "")
             return bool(got) and hmac.compare_digest(got, token)
 
+        _csp_nonce = ""
+
         def _security_headers(self) -> None:
+            self.send_header("Content-Security-Policy", _content_security_policy(self._csp_nonce))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("X-Frame-Options", "DENY")
@@ -232,6 +249,11 @@ def run_server(
                         f'<meta name="branchaudit-token" content="{token}">',
                         1,
                     )
+                    nonce = secrets.token_urlsafe(18)
+                    injected = injected.replace("<script>", f'<script nonce="{nonce}">').replace(
+                        "<style>", f'<style nonce="{nonce}">'
+                    )
+                    self._csp_nonce = nonce
                     raw = injected.encode("utf-8")
                     self.send_response(HTTPStatus.OK)
                     self.send_header("Content-Type", "text/html; charset=utf-8")
