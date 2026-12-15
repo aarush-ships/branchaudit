@@ -108,14 +108,15 @@ python3 -m unittest discover -s tests -v
 | `branchaudit review --with-gates --json` | Runs mechanical checks and outputs machine-readable JSON |
 | `branchaudit gates [--gate "pytest -q"]` | Runs auto-detected or custom verification commands |
 | `branchaudit crosscheck --model dry-run\|ollama\|claude\|codex\|gemini` | Builds or runs a fenced second-model review on a hunk |
-| `branchaudit export [--with-gates] [--format md\|json] [--out file]` | Exports a complete PR-ready review summary |
+| `branchaudit export [--with-gates] [--format md\|json] [--out file]` | Exports a complete PR-ready review summary (exits 1 if any gate fails, like `review --with-gates`) |
 | `branchaudit ui [--port 4712]` | Opens the local 3-pane workbench on `127.0.0.1` |
 
 ---
 
 ## Local Workbench
 
-- Binds strictly to `127.0.0.1` (or `::1`) with a random per-launch session token (`X-BranchAudit-Token`) and strict `Host`/`Origin` checks.
+- Binds strictly to `127.0.0.1` (or `::1`) with a random per-launch session token (`X-BranchAudit-Token`), strict `Host`/`Origin` checks (the `Host` header must name the exact bound port) and a nonce-based `Content-Security-Policy`.
+- The `gemini` cross-check preset runs with `--approval-mode default` (no auto-approved tools) in an empty temp directory, but Gemini CLI has no read-only sandbox by default. Results are marked `warn` unless you set `GEMINI_SANDBOX` (for example `docker`).
 - Press `?` inside the UI anytime for keyboard shortcuts (`j`/`k` jump hunks, `/` search files/symbols, `f` toggle blast-radius flags only, `1-3` jump panes).
 
 ---
