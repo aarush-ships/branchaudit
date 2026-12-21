@@ -107,6 +107,7 @@ class GeminiPresetTests(unittest.TestCase):
         self.assertEqual(cmd[cmd.index("--approval-mode") + 1], "default")
         self.assertNotIn("--yolo", cmd)
 
+    @unittest.skipIf(os.name == "nt", "fake gemini CLI is a POSIX shell script")
     def test_gemini_run_warns_it_is_not_read_only_sandboxed(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             fake = Path(d) / "gemini"
